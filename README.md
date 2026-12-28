@@ -51,7 +51,7 @@ Para evitar conflictos con las librerías del sistema (especialmente en Arch Lin
 
 ### 1. Clonar el repositorio
 ```bash
-git clone https://github.com/whoamijas0n/ServoPipe.git
+git clone https://github.com/whoamijason/ServoPipe.git
 cd ServoPipe
 ```
 ### 2. Crear entorno virtual (venv)
@@ -590,7 +590,7 @@ Cada servo cumple una función mecánica específica dentro de la estructura de 
 
 ## Licencia y Autor
 
-Este proyecto ha sido creado por **Jason Caballero (whoamijas0n)**.
+Este proyecto ha sido creado por **Jason Caballero (whoamijason)**.
 
 Distribuido bajo la licencia **GNU General Public License v3.0**.  
 Consulta el archivo `LICENSE` para más detalles.
