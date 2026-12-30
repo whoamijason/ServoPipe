@@ -3,42 +3,42 @@ import mediapipe as mp
 import serial
 import time
 
-# PUERTO SERIAL
-PUERTO_SERIAL = '/dev/ttyUSB0' 
+# SERIAL PORT
+SERIAL_PORT = '/dev/ttyUSB0'
 BAUD_RATE = 115200
 
-print(f"Iniciando en Arch Linux...")
+print("Starting ServoPipe...")
 
 try:
-    esp32 = serial.Serial(PUERTO_SERIAL, BAUD_RATE, timeout=0.05) # Timeout muy bajo para velocidad
+    esp32 = serial.Serial(SERIAL_PORT, BAUD_RATE, timeout=0.05) # Very low timeout for speed
     time.sleep(2)
-    print(f"ESP32 Conectado en {PUERTO_SERIAL}")
+    print(f"ESP32 connected on {SERIAL_PORT}")
 except Exception as e:
-    print(f"MODO SIMULACIÓN (Error Serial: {e})")
+    print(f"SIMULATION MODE (Serial Error: {e})")
     esp32 = None
 
 mp_drawing = mp.solutions.drawing_utils
 mp_hands = mp.solutions.hands
 
-def contar_dedos(hand_landmarks):
-    dedos = []
-    tips = [8, 12, 16, 20] 
-    
-    # Pulgar
-    if hand_landmarks.landmark[4].x < hand_landmarks.landmark[3].x: 
-        dedos.append(1)
-    else:
-        dedos.append(0)
+def count_fingers(hand_landmarks):
+    fingers = []
+    tips = [8, 12, 16, 20]
 
-    # Resto de dedos
+    # Thumb
+    if hand_landmarks.landmark[4].x < hand_landmarks.landmark[3].x:
+        fingers.append(1)
+    else:
+        fingers.append(0)
+
+    # Remaining fingers
     for tip in tips:
         if hand_landmarks.landmark[tip].y < hand_landmarks.landmark[tip - 2].y:
-            dedos.append(1)
+            fingers.append(1)
         else:
-            dedos.append(0)
-    return dedos
+            fingers.append(0)
+    return fingers
 
-# INICIO DE CÁMARA (OPTIMIZADO PARA LINUX) 
+# CAMERA INITIALIZATION (OPTIMIZED FOR LINUX)
 cap = cv2.VideoCapture(0, cv2.CAP_V4L2)
 
 cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc('M', 'J', 'P', 'G'))
@@ -47,82 +47,82 @@ cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
 cap.set(cv2.CAP_PROP_FPS, 30)
 
 if not cap.isOpened():
-    print("Error: No se detecta la cámara. Prueba instalar 'v4l-utils'")
+    print("Error: Camera not detected. Try installing 'v4l-utils'")
     exit()
 
 with mp_hands.Hands(model_complexity=0, max_num_hands=1, min_detection_confidence=0.7) as hands:
     while cap.isOpened():
         success, image = cap.read()
         if not success:
-            print("Saltando frame vacío...")
+            print("Skipping empty frame...")
             continue
 
-        # Espejo y Color
+        # Mirror and Color
         image = cv2.flip(image, 1)
         image_rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
-        
-        # Procesamiento
+
+        # Processing
         results = hands.process(image_rgb)
 
-        comando = 'S' 
-        texto_pantalla = "STOP"
-        color_texto = (0, 0, 255)
+        command = 'S'
+        screen_text = "STOP"
+        text_color = (0, 0, 255)
 
         if results.multi_hand_landmarks:
             for idx, hand_landmarks in enumerate(results.multi_hand_landmarks):
                 mp_drawing.draw_landmarks(image, hand_landmarks, mp_hands.HAND_CONNECTIONS)
-                
+
                 label = results.multi_handedness[idx].classification[0].label
-                d = contar_dedos(hand_landmarks) 
+                fingers = count_fingers(hand_landmarks)
 
-                # LÓGICA DE GESTOS
-                
-                # RESET (SOLO MEÑIQUE) -> [0, 0, 0, 0, 1]
-                if d[1]==0 and d[2]==0 and d[3]==0 and d[4]==1:
-                    comando = 'R'
-                    texto_pantalla = "RESET (MENIQUE)"
-                    color_texto = (0, 0, 255)
+                # GESTURE LOGIC
 
-                # TRES DEDOS
-                elif d[1]==1 and d[2]==1 and d[3]==1:
+                # RESET (PINKY ONLY) -> [0, 0, 0, 0, 1]
+                if fingers[1] == 0 and fingers[2] == 0 and fingers[3] == 0 and fingers[4] == 1:
+                    command = 'R'
+                    screen_text = "RESET (PINKY)"
+                    text_color = (0, 0, 255)
+
+                # THREE FINGERS
+                elif fingers[1] == 1 and fingers[2] == 1 and fingers[3] == 1:
                     if label == 'Right':
-                        comando = 'E'
-                        texto_pantalla = "DER: 3 Dedos"
+                        command = 'E'
+                        screen_text = "RIGHT: 3 Fingers"
                     else:
-                        comando = 'F'
-                        texto_pantalla = "IZQ: 3 Dedos"
-                    color_texto = (255, 255, 0)
+                        command = 'F'
+                        screen_text = "LEFT: 3 Fingers"
+                    text_color = (255, 255, 0)
 
-                # DOS DEDOS
-                elif d[1]==1 and d[2]==1:
+                # TWO FINGERS
+                elif fingers[1] == 1 and fingers[2] == 1:
                     if label == 'Right':
-                        comando = 'C'
-                        texto_pantalla = "DER: 2 Dedos"
+                        command = 'C'
+                        screen_text = "RIGHT: 2 Fingers"
                     else:
-                        comando = 'D'
-                        texto_pantalla = "IZQ: 2 Dedos"
-                    color_texto = (0, 255, 0)
+                        command = 'D'
+                        screen_text = "LEFT: 2 Fingers"
+                    text_color = (0, 255, 0)
 
-                # UN DEDO
-                elif d[1]==1:
+                # ONE FINGER
+                elif fingers[1] == 1:
                     if label == 'Right':
-                        comando = 'A'
-                        texto_pantalla = "DER: 1 Dedo"
+                        command = 'A'
+                        screen_text = "RIGHT: 1 Finger"
                     else:
-                        comando = 'B'
-                        texto_pantalla = "IZQ: 1 Dedo"
-                    color_texto = (0, 255, 0)
+                        command = 'B'
+                        screen_text = "LEFT: 1 Finger"
+                    text_color = (0, 255, 0)
 
-        # Enviar comando
+        # Send command
         if esp32:
             try:
-                esp32.write(comando.encode())
+                esp32.write(command.encode())
             except: pass
 
-        cv2.putText(image, texto_pantalla, (10, 50), cv2.FONT_HERSHEY_SIMPLEX, 0.8, color_texto, 2)
-        cv2.imshow('Control ArchLinux', image)
-        
-        # Salir con ESC
+        cv2.putText(image, screen_text, (10, 50), cv2.FONT_HERSHEY_SIMPLEX, 0.8, text_color, 2)
+        cv2.imshow('ServoPipe Wired Control', image)
+
+        # Exit with ESC
         if cv2.waitKey(1) & 0xFF == 27:
             break
 
