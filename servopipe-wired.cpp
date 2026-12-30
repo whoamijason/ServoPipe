@@ -1,8 +1,8 @@
 #include <ESP32Servo.h>
 
-Servo servo13; // Índice
-Servo servo12; // Índice + Medio
-Servo servo14; // Índice + Medio + Anular
+Servo servo13; // Index
+Servo servo12; // Index + Middle
+Servo servo14; // Index + Middle + Ring
 
 const int pinServo13 = 13;
 const int pinServo12 = 12;
@@ -12,16 +12,16 @@ int pos13 = 90;
 int pos12 = 90;
 int pos14 = 90;
 
-char comando = 'S';
-unsigned long ultimoMovimiento = 0;
+char command = 'S';
+unsigned long lastMovement = 0;
 
-const int periodoRefresco = 8;
+const int refreshPeriod = 8;
 
-const int paso = 2; 
+const int step = 2;
 
 void setup() {
   Serial.begin(115200);
-  
+
   ESP32PWM::allocateTimer(0);
   ESP32PWM::allocateTimer(1);
   ESP32PWM::allocateTimer(2);
@@ -42,46 +42,46 @@ void setup() {
 
 void loop() {
   if (Serial.available() > 0) {
-    comando = Serial.read();
-    while(Serial.available() > 0) Serial.read(); 
+    command = Serial.read();
+    while(Serial.available() > 0) Serial.read();
   }
 
-  // Lógica de movimiento por tiempo
-  if (millis() - ultimoMovimiento > periodoRefresco) {
-    
-    switch (comando) {
+  // Time-based movement logic
+  if (millis() - lastMovement > refreshPeriod) {
+
+    switch (command) {
       // --- SERVO 13 ---
-      case 'A': pos13 += paso; break; 
-      case 'B': pos13 -= paso; break; 
+      case 'A': pos13 += step; break;
+      case 'B': pos13 -= step; break;
 
       // --- SERVO 12 ---
-      case 'C': pos12 += paso; break; 
-      case 'D': pos12 -= paso; break; 
-      
-      // --- SERVO 14 ---
-      case 'E': pos14 += paso; break; 
-      case 'F': pos14 -= paso; break; 
+      case 'C': pos12 += step; break;
+      case 'D': pos12 -= step; break;
 
-      // --- RESET (MEÑIQUE) ---
-      case 'R': 
+      // --- SERVO 14 ---
+      case 'E': pos14 += step; break;
+      case 'F': pos14 -= step; break;
+
+      // --- RESET (PINKY) ---
+      case 'R':
         pos13 = 90;
         pos12 = 90;
         pos14 = 90;
         break;
-        
+
       case 'S': break; // Stop
     }
 
-    // Restricciones físicas
+    // Physical angle limits
     pos13 = constrain(pos13, 0, 180);
     pos12 = constrain(pos12, 0, 180);
     pos14 = constrain(pos14, 0, 180);
 
-    // Escribir a los motores
+    // Write positions to servos
     servo13.write(pos13);
     servo12.write(pos12);
     servo14.write(pos14);
 
-    ultimoMovimiento = millis();
+    lastMovement = millis();
   }
 }

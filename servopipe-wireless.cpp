@@ -2,40 +2,40 @@
 #include <WiFi.h>
 #include <WiFiUdp.h>
 
-// TUS DATOS DE WI-FI
-const char* ssid = "SSID DE LA RED";
-const char* password = "CONTRASEÑA DE LA RED";
+// YOUR WI-FI CREDENTIALS
+const char* ssid = "YOUR_WIFI_SSID";
+const char* password = "YOUR_WIFI_PASSWORD";
 
-// Configuración UDP
+// UDP Configuration
 WiFiUDP udp;
-unsigned int localPort = 4210; // Puerto escucha
-char packetBuffer[255]; // Buffer para guardar datos entrantes
+unsigned int localPort = 4210; // Listening port
+char packetBuffer[255]; // Buffer to store incoming data
 
-// SERVOS 
-Servo servo13; 
-Servo servo12; 
-Servo servo14; 
+// SERVOS
+Servo servo13;
+Servo servo12;
+Servo servo14;
 
 const int pinServo13 = 13;
 const int pinServo12 = 12;
 const int pinServo14 = 14;
 
-// Posiciones
+// Positions
 int pos13 = 90;
 int pos12 = 90;
 int pos14 = 90;
 
-// Variables de suavizado
-char comando = 'S';
-unsigned long ultimoMovimiento = 0;
-const int periodoRefresco = 8; 
-const int paso = 2; 
+// Smoothing variables
+char command = 'S';
+unsigned long lastMovement = 0;
+const int refreshPeriod = 8;
+const int step = 2;
 
 void setup() {
   Serial.begin(115200);
 
-  // Conexión Wi-Fi
-  Serial.print("Conectando a ");
+  // Wi-Fi connection
+  Serial.print("Connecting to ");
   Serial.println(ssid);
   WiFi.begin(ssid, password);
 
@@ -43,17 +43,17 @@ void setup() {
     delay(500);
     Serial.print(".");
   }
-  
-  Serial.println("");
-  Serial.println("WiFi conectado!");
-  Serial.print("MI DIRECCION IP ES: ");
-  Serial.println(WiFi.localIP()); // <--- ¡ANOTA ESTE NUMERO!
-  
-  // Iniciar UDP
-  udp.begin(localPort);
-  Serial.printf("Escuchando en el puerto UDP %d\n", localPort);
 
-  // Configurar Servos
+  Serial.println("");
+  Serial.println("WiFi connected!");
+  Serial.print("MY IP ADDRESS IS: ");
+  Serial.println(WiFi.localIP()); // <--- WRITE DOWN THIS NUMBER!
+
+  // Start UDP
+  udp.begin(localPort);
+  Serial.printf("Listening on UDP port %d\n", localPort);
+
+  // Configure Servos
   ESP32PWM::allocateTimer(0);
   ESP32PWM::allocateTimer(1);
   ESP32PWM::allocateTimer(2);
@@ -73,32 +73,32 @@ void setup() {
 }
 
 void loop() {
-  // RECEPCIÓN INALÁMBRICA (UDP)
+  // WIRELESS RECEPTION (UDP)
   int packetSize = udp.parsePacket();
   if (packetSize) {
     int len = udp.read(packetBuffer, 255);
     if (len > 0) {
       packetBuffer[len] = 0;
     }
-    comando = packetBuffer[0];
+    command = packetBuffer[0];
   }
 
-  // CONTROL DE MOVIMIENTOS
-  if (millis() - ultimoMovimiento > periodoRefresco) {
-    
-    switch (comando) {
-      case 'A': pos13 += paso; break; 
-      case 'B': pos13 -= paso; break; 
-      case 'C': pos12 += paso; break; 
-      case 'D': pos12 -= paso; break; 
-      case 'E': pos14 += paso; break; 
-      case 'F': pos14 -= paso; break; 
+  // MOVEMENT CONTROL
+  if (millis() - lastMovement > refreshPeriod) {
 
-      case 'R': 
+    switch (command) {
+      case 'A': pos13 += step; break;
+      case 'B': pos13 -= step; break;
+      case 'C': pos12 += step; break;
+      case 'D': pos12 -= step; break;
+      case 'E': pos14 += step; break;
+      case 'F': pos14 -= step; break;
+
+      case 'R':
         pos13 = 90; pos12 = 90; pos14 = 90;
         break;
-        
-      case 'S': break; 
+
+      case 'S': break;
     }
 
     pos13 = constrain(pos13, 0, 180);
@@ -109,6 +109,6 @@ void loop() {
     servo12.write(pos12);
     servo14.write(pos14);
 
-    ultimoMovimiento = millis();
+    lastMovement = millis();
   }
 }
