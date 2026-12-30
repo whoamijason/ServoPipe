@@ -1,95 +1,95 @@
 # ServoPipe
 
-## Control de Servos con Visión Artificial (ESP32 + MediaPipe)
+## Servo Control with Computer Vision (ESP32 + MediaPipe)
 
-Este proyecto implementa un sistema de control gestual para manos robóticas o mecanismos articulados. Utiliza Python (MediaPipe) para detectar gestos de la mano a través de una webcam y envía comandos a un microcontrolador ESP32, el cual controla múltiples servomotores.
+This project implements a gesture control system for robotic hands or articulated mechanisms. It uses Python (MediaPipe) to detect hand gestures through a webcam and sends commands to an ESP32 microcontroller, which drives multiple servo motors.
 
-El sistema soporta dos modos de operación:
+The system supports two modes of operation:
 
-* **Modo Alámbrico:** Comunicación Serial (USB) de baja latencia.
+* **Wired Mode:** Low-latency Serial (USB) communication.
 
-* **Modo Inalámbrico:** Comunicación vía WiFi (Protocolo UDP).
-  
-## Hardware Necesario
-* Microcontrolador: ESP32 (DevKit V1/V4 recomendado).
+* **Wireless Mode:** Communication over WiFi (UDP protocol).
 
-* Actuadores: 3x Microservos SG90 (o MG90S).
+## Required Hardware
+* Microcontroller: ESP32 (DevKit V1/V4 recommended).
 
-### Alimentación:
+* Actuators: 3x Microservos SG90 (or MG90S).
 
-* Portapilas para 4 baterías AA (6V total).
+### Power Supply:
 
-* 1x Capacitor Electrolítico (1000uF / 16V) para estabilidad.
+* Battery holder for 4x AA batteries (6V total).
 
-* 1x Interruptor (Switch).
+* 1x Electrolytic Capacitor (1000uF / 16V) for stability.
 
-## Diagrama del Circuito
+* 1x Switch.
 
-Esquema de conexión utilizando alimentación externa para proteger el ESP32.
+## Circuit Diagram
+
+Wiring schematic using an external power supply to protect the ESP32.
 
 <p align="center">
-  <img src="img/serv1.png" alt="Imagen de el circuito" width="550">
+  <img src="img/serv1.png" alt="Circuit diagram" width="550">
 </p>
 
-### Importante
+### Important
 
-Nunca alimentes los servos directamente desde el pin 3.3V del ESP32. Usa siempre una fuente externa y unifica las tierras (GND) del ESP32 y las baterías.
+Never power the servos directly from the ESP32's 3.3V pin. Always use an external power source and tie the grounds (GND) of the ESP32 and the batteries together.
 
-## Requisitos de Software
+## Software Requirements
 
-* Python: Versión 3.8 a 3.11 (Recomendado para compatibilidad con MediaPipe).
+* Python: Version 3.8 to 3.11 (Recommended for MediaPipe compatibility).
 
-* Arduino IDE: Para cargar el código C++ al ESP32.
+* Arduino IDE: To upload the C++ code to the ESP32.
 
-* Librerías necesarias: ESP32Servo de Kevin Harrington.
+* Required libraries: ESP32Servo by Kevin Harrington.
 
-* Webcam: Funcional.
+* Webcam: Functional.
 
-## Instalación y Entorno Virtual
+## Installation and Virtual Environment
 
-Para evitar conflictos con las librerías del sistema (especialmente en Arch Linux, Debian 12+, o macOS), se recomienda usar un entorno virtual.
+To avoid conflicts with system libraries (especially on Arch Linux, Debian 12+, or macOS), using a virtual environment is recommended.
 
-### 1. Clonar el repositorio
+### 1. Clone the repository
 ```bash
 git clone https://github.com/whoamijason/ServoPipe.git
 cd ServoPipe
 ```
-### 2. Crear entorno virtual (venv)
+### 2. Create a virtual environment (venv)
 ```bash
 python -m venv venv
 ```
-### 3. Activar el entorno
+### 3. Activate the environment
 
-### En Linux / MacOS:
+### On Linux / macOS:
 ```bash
 source venv/bin/activate
 ```
-### En Windows:
+### On Windows:
 ```bash
 venv\Scripts\activate
 ```
-### 4. Instalar dependencias
+### 4. Install dependencies
 ```bash
 pip install opencv-python mediapipe pyserial
 ```
-## Modos de uso
+## Usage Modes
 
-### Modo Alámbrico (USB)
+### Wired Mode (USB)
 
-Ideal para pruebas en escritorio con latencia cero.
+Ideal for desktop testing with zero latency.
 
-### Código ESP32 (C++)
+### ESP32 Code (C++)
 
-Sube este código al ESP32 usando Arduino IDE.
+Upload this code (`servopipe-wired.cpp`) to the ESP32 using Arduino IDE.
 
-* Asegúrate de que el Serial.begin coincida con el de Python (115200).
+* Make sure `Serial.begin` matches the baud rate in Python (`115200`).
 
 ```c++
 #include <ESP32Servo.h>
 
-Servo servo13; // Índice
-Servo servo12; // Índice + Medio
-Servo servo14; // Índice + Medio + Anular
+Servo servo13; // Index
+Servo servo12; // Index + Middle
+Servo servo14; // Index + Middle + Ring
 
 const int pinServo13 = 13;
 const int pinServo12 = 12;
@@ -99,16 +99,16 @@ int pos13 = 90;
 int pos12 = 90;
 int pos14 = 90;
 
-char comando = 'S';
-unsigned long ultimoMovimiento = 0;
+char command = 'S';
+unsigned long lastMovement = 0;
 
-const int periodoRefresco = 8;
+const int refreshPeriod = 8;
 
-const int paso = 2; 
+const int step = 2;
 
 void setup() {
   Serial.begin(115200);
-  
+
   ESP32PWM::allocateTimer(0);
   ESP32PWM::allocateTimer(1);
   ESP32PWM::allocateTimer(2);
@@ -129,56 +129,56 @@ void setup() {
 
 void loop() {
   if (Serial.available() > 0) {
-    comando = Serial.read();
-    while(Serial.available() > 0) Serial.read(); 
+    command = Serial.read();
+    while(Serial.available() > 0) Serial.read();
   }
 
-  // Lógica de movimiento por tiempo
-  if (millis() - ultimoMovimiento > periodoRefresco) {
-    
-    switch (comando) {
+  // Time-based movement logic
+  if (millis() - lastMovement > refreshPeriod) {
+
+    switch (command) {
       // --- SERVO 13 ---
-      case 'A': pos13 += paso; break; 
-      case 'B': pos13 -= paso; break; 
+      case 'A': pos13 += step; break;
+      case 'B': pos13 -= step; break;
 
       // --- SERVO 12 ---
-      case 'C': pos12 += paso; break; 
-      case 'D': pos12 -= paso; break; 
-      
-      // --- SERVO 14 ---
-      case 'E': pos14 += paso; break; 
-      case 'F': pos14 -= paso; break; 
+      case 'C': pos12 += step; break;
+      case 'D': pos12 -= step; break;
 
-      // --- RESET (MEÑIQUE) ---
-      case 'R': 
+      // --- SERVO 14 ---
+      case 'E': pos14 += step; break;
+      case 'F': pos14 -= step; break;
+
+      // --- RESET (PINKY) ---
+      case 'R':
         pos13 = 90;
         pos12 = 90;
         pos14 = 90;
         break;
-        
+
       case 'S': break; // Stop
     }
 
-    // Restricciones físicas
+    // Physical angle limits
     pos13 = constrain(pos13, 0, 180);
     pos12 = constrain(pos12, 0, 180);
     pos14 = constrain(pos14, 0, 180);
 
-    // Escribir a los motores
+    // Write positions to servos
     servo13.write(pos13);
     servo12.write(pos12);
     servo14.write(pos14);
 
-    ultimoMovimiento = millis();
+    lastMovement = millis();
   }
 }
 ```
 
-### Script Python
+### Python Script
 
-Ejecuta este script en tu PC.
+Run this script (`servopipe-wired.py`) on your PC.
 
-* Edita la variable PUERTO_SERIAL (ej. /dev/ttyUSB0 en Linux o COM3 en Windows).
+* Edit the `SERIAL_PORT` variable (e.g., `/dev/ttyUSB0` on Linux or `COM3` on Windows).
 
 ```python
 import cv2
@@ -186,42 +186,42 @@ import mediapipe as mp
 import serial
 import time
 
-# PUERTO SERIAL
-PUERTO_SERIAL = '/dev/ttyUSB0' 
+# SERIAL PORT
+SERIAL_PORT = '/dev/ttyUSB0'
 BAUD_RATE = 115200
 
-print(f"Iniciando en Arch Linux...")
+print("Starting ServoPipe...")
 
 try:
-    esp32 = serial.Serial(PUERTO_SERIAL, BAUD_RATE, timeout=0.05) # Timeout muy bajo para velocidad
+    esp32 = serial.Serial(SERIAL_PORT, BAUD_RATE, timeout=0.05) # Very low timeout for speed
     time.sleep(2)
-    print(f"ESP32 Conectado en {PUERTO_SERIAL}")
+    print(f"ESP32 connected on {SERIAL_PORT}")
 except Exception as e:
-    print(f"MODO SIMULACIÓN (Error Serial: {e})")
+    print(f"SIMULATION MODE (Serial Error: {e})")
     esp32 = None
 
 mp_drawing = mp.solutions.drawing_utils
 mp_hands = mp.solutions.hands
 
-def contar_dedos(hand_landmarks):
-    dedos = []
-    tips = [8, 12, 16, 20] 
-    
-    # Pulgar
-    if hand_landmarks.landmark[4].x < hand_landmarks.landmark[3].x: 
-        dedos.append(1)
-    else:
-        dedos.append(0)
+def count_fingers(hand_landmarks):
+    fingers = []
+    tips = [8, 12, 16, 20]
 
-    # Resto de dedos
+    # Thumb
+    if hand_landmarks.landmark[4].x < hand_landmarks.landmark[3].x:
+        fingers.append(1)
+    else:
+        fingers.append(0)
+
+    # Remaining fingers
     for tip in tips:
         if hand_landmarks.landmark[tip].y < hand_landmarks.landmark[tip - 2].y:
-            dedos.append(1)
+            fingers.append(1)
         else:
-            dedos.append(0)
-    return dedos
+            fingers.append(0)
+    return fingers
 
-# INICIO DE CÁMARA (OPTIMIZADO PARA LINUX) 
+# CAMERA INITIALIZATION (OPTIMIZED FOR LINUX)
 cap = cv2.VideoCapture(0, cv2.CAP_V4L2)
 
 cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc('M', 'J', 'P', 'G'))
@@ -230,82 +230,82 @@ cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
 cap.set(cv2.CAP_PROP_FPS, 30)
 
 if not cap.isOpened():
-    print("Error: No se detecta la cámara. Prueba instalar 'v4l-utils'")
+    print("Error: Camera not detected. Try installing 'v4l-utils'")
     exit()
 
 with mp_hands.Hands(model_complexity=0, max_num_hands=1, min_detection_confidence=0.7) as hands:
     while cap.isOpened():
         success, image = cap.read()
         if not success:
-            print("Saltando frame vacío...")
+            print("Skipping empty frame...")
             continue
 
-        # Espejo y Color
+        # Mirror and Color
         image = cv2.flip(image, 1)
         image_rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
-        
-        # Procesamiento
+
+        # Processing
         results = hands.process(image_rgb)
 
-        comando = 'S' 
-        texto_pantalla = "STOP"
-        color_texto = (0, 0, 255)
+        command = 'S'
+        screen_text = "STOP"
+        text_color = (0, 0, 255)
 
         if results.multi_hand_landmarks:
             for idx, hand_landmarks in enumerate(results.multi_hand_landmarks):
                 mp_drawing.draw_landmarks(image, hand_landmarks, mp_hands.HAND_CONNECTIONS)
-                
+
                 label = results.multi_handedness[idx].classification[0].label
-                d = contar_dedos(hand_landmarks) 
+                fingers = count_fingers(hand_landmarks)
 
-                # LÓGICA DE GESTOS
-                
-                # RESET (SOLO MEÑIQUE) -> [0, 0, 0, 0, 1]
-                if d[1]==0 and d[2]==0 and d[3]==0 and d[4]==1:
-                    comando = 'R'
-                    texto_pantalla = "RESET (MENIQUE)"
-                    color_texto = (0, 0, 255)
+                # GESTURE LOGIC
 
-                # TRES DEDOS
-                elif d[1]==1 and d[2]==1 and d[3]==1:
+                # RESET (PINKY ONLY) -> [0, 0, 0, 0, 1]
+                if fingers[1] == 0 and fingers[2] == 0 and fingers[3] == 0 and fingers[4] == 1:
+                    command = 'R'
+                    screen_text = "RESET (PINKY)"
+                    text_color = (0, 0, 255)
+
+                # THREE FINGERS
+                elif fingers[1] == 1 and fingers[2] == 1 and fingers[3] == 1:
                     if label == 'Right':
-                        comando = 'E'
-                        texto_pantalla = "DER: 3 Dedos"
+                        command = 'E'
+                        screen_text = "RIGHT: 3 Fingers"
                     else:
-                        comando = 'F'
-                        texto_pantalla = "IZQ: 3 Dedos"
-                    color_texto = (255, 255, 0)
+                        command = 'F'
+                        screen_text = "LEFT: 3 Fingers"
+                    text_color = (255, 255, 0)
 
-                # DOS DEDOS
-                elif d[1]==1 and d[2]==1:
+                # TWO FINGERS
+                elif fingers[1] == 1 and fingers[2] == 1:
                     if label == 'Right':
-                        comando = 'C'
-                        texto_pantalla = "DER: 2 Dedos"
+                        command = 'C'
+                        screen_text = "RIGHT: 2 Fingers"
                     else:
-                        comando = 'D'
-                        texto_pantalla = "IZQ: 2 Dedos"
-                    color_texto = (0, 255, 0)
+                        command = 'D'
+                        screen_text = "LEFT: 2 Fingers"
+                    text_color = (0, 255, 0)
 
-                # UN DEDO
-                elif d[1]==1:
+                # ONE FINGER
+                elif fingers[1] == 1:
                     if label == 'Right':
-                        comando = 'A'
-                        texto_pantalla = "DER: 1 Dedo"
+                        command = 'A'
+                        screen_text = "RIGHT: 1 Finger"
                     else:
-                        comando = 'B'
-                        texto_pantalla = "IZQ: 1 Dedo"
-                    color_texto = (0, 255, 0)
+                        command = 'B'
+                        screen_text = "LEFT: 1 Finger"
+                    text_color = (0, 255, 0)
 
-        # Enviar comando
+        # Send command
         if esp32:
             try:
-                esp32.write(comando.encode())
+                esp32.write(command.encode())
             except: pass
 
-        cv2.putText(image, texto_pantalla, (10, 50), cv2.FONT_HERSHEY_SIMPLEX, 0.8, color_texto, 2)
-        cv2.imshow('Control ArchLinux', image)
-        
-        # Salir con ESC
+        cv2.putText(image, screen_text, (10, 50), cv2.FONT_HERSHEY_SIMPLEX, 0.8, text_color, 2)
+        cv2.imshow('ServoPipe Wired Control', image)
+
+        # Exit with ESC
         if cv2.waitKey(1) & 0xFF == 27:
             break
 
@@ -313,55 +313,56 @@ cap.release()
 cv2.destroyAllWindows()
 if esp32: esp32.close()
 ```
-### Modo Inalámbrico (WiFi)
 
-Permite libertad de movimiento utilizando el protocolo UDP para envío rápido de datos.
+### Wireless Mode (WiFi)
 
-### Código ESP32 (C++)
+Allows freedom of movement using the UDP protocol for fast data transmission.
 
-Primero tienes que subir este código al ESP32 y abrir el Monitor Serial para obtener la DIRECCIÓN IP.
+### ESP32 Code (C++)
 
-* Configuración: Edita las variables ssid y password con tus credenciales WiFi.
+First, upload this code (`servopipe-wireless.cpp`) to the ESP32 and open the Serial Monitor to obtain the IP ADDRESS.
+
+* Configuration: Edit the `ssid` and `password` variables with your WiFi credentials.
 
 ```c++
 #include <ESP32Servo.h>
 #include <WiFi.h>
 #include <WiFiUdp.h>
 
-// TUS DATOS DE WI-FI
-const char* ssid = "SSID DE LA RED";
-const char* password = "CONTRASEÑA DE LA RED";
+// YOUR WI-FI CREDENTIALS
+const char* ssid = "YOUR_WIFI_SSID";
+const char* password = "YOUR_WIFI_PASSWORD";
 
-// Configuración UDP
+// UDP Configuration
 WiFiUDP udp;
-unsigned int localPort = 4210; // Puerto escucha
-char packetBuffer[255]; // Buffer para guardar datos entrantes
+unsigned int localPort = 4210; // Listening port
+char packetBuffer[255]; // Buffer to store incoming data
 
-// SERVOS 
-Servo servo13; 
-Servo servo12; 
-Servo servo14; 
+// SERVOS
+Servo servo13;
+Servo servo12;
+Servo servo14;
 
 const int pinServo13 = 13;
 const int pinServo12 = 12;
 const int pinServo14 = 14;
 
-// Posiciones
+// Positions
 int pos13 = 90;
 int pos12 = 90;
 int pos14 = 90;
 
-// Variables de suavizado
-char comando = 'S';
-unsigned long ultimoMovimiento = 0;
-const int periodoRefresco = 8; 
-const int paso = 2; 
+// Smoothing variables
+char command = 'S';
+unsigned long lastMovement = 0;
+const int refreshPeriod = 8;
+const int step = 2;
 
 void setup() {
   Serial.begin(115200);
 
-  // Conexión Wi-Fi
-  Serial.print("Conectando a ");
+  // Wi-Fi connection
+  Serial.print("Connecting to ");
   Serial.println(ssid);
   WiFi.begin(ssid, password);
 
@@ -369,17 +370,17 @@ void setup() {
     delay(500);
     Serial.print(".");
   }
-  
-  Serial.println("");
-  Serial.println("WiFi conectado!");
-  Serial.print("MI DIRECCION IP ES: ");
-  Serial.println(WiFi.localIP()); // <--- ¡ANOTA ESTE NUMERO!
-  
-  // Iniciar UDP
-  udp.begin(localPort);
-  Serial.printf("Escuchando en el puerto UDP %d\n", localPort);
 
-  // Configurar Servos
+  Serial.println("");
+  Serial.println("WiFi connected!");
+  Serial.print("MY IP ADDRESS IS: ");
+  Serial.println(WiFi.localIP()); // <--- WRITE DOWN THIS NUMBER!
+
+  // Start UDP
+  udp.begin(localPort);
+  Serial.printf("Listening on UDP port %d\n", localPort);
+
+  // Configure Servos
   ESP32PWM::allocateTimer(0);
   ESP32PWM::allocateTimer(1);
   ESP32PWM::allocateTimer(2);
@@ -399,32 +400,32 @@ void setup() {
 }
 
 void loop() {
-  // RECEPCIÓN INALÁMBRICA (UDP)
+  // WIRELESS RECEPTION (UDP)
   int packetSize = udp.parsePacket();
   if (packetSize) {
     int len = udp.read(packetBuffer, 255);
     if (len > 0) {
       packetBuffer[len] = 0;
     }
-    comando = packetBuffer[0];
+    command = packetBuffer[0];
   }
 
-  // CONTROL DE MOVIMIENTOS
-  if (millis() - ultimoMovimiento > periodoRefresco) {
-    
-    switch (comando) {
-      case 'A': pos13 += paso; break; 
-      case 'B': pos13 -= paso; break; 
-      case 'C': pos12 += paso; break; 
-      case 'D': pos12 -= paso; break; 
-      case 'E': pos14 += paso; break; 
-      case 'F': pos14 -= paso; break; 
+  // MOVEMENT CONTROL
+  if (millis() - lastMovement > refreshPeriod) {
 
-      case 'R': 
+    switch (command) {
+      case 'A': pos13 += step; break;
+      case 'B': pos13 -= step; break;
+      case 'C': pos12 += step; break;
+      case 'D': pos12 -= step; break;
+      case 'E': pos14 += step; break;
+      case 'F': pos14 -= step; break;
+
+      case 'R':
         pos13 = 90; pos12 = 90; pos14 = 90;
         break;
-        
-      case 'S': break; 
+
+      case 'S': break;
     }
 
     pos13 = constrain(pos13, 0, 180);
@@ -435,50 +436,51 @@ void loop() {
     servo12.write(pos12);
     servo14.write(pos14);
 
-    ultimoMovimiento = millis();
+    lastMovement = millis();
   }
 }
 ```
-### Script Python
 
-Ejecuta este script en tu PC.
+### Python Script
 
-* Importante: Debes pegar la IP que te mostró el ESP32 en la variable ESP32_IP.
+Run this script (`servopipe-wireless.py`) on your PC.
+
+* Important: You must paste the IP address displayed by the ESP32 into the `ESP32_IP` variable.
 
 ```python
 import cv2
 import mediapipe as mp
-import socket  # <--- Libreria para Internet
+import socket  # <--- Networking library
 import time
 
-# --- CONFIGURACIÓN INALÁMBRICA ---
-# Pon aquí la IP que te dió el Monitor Serial de Arduino
-ESP32_IP = "192.168.1.XX"  # <--- ¡EDITA ESTO!
+# --- WIRELESS CONFIGURATION ---
+# Enter the IP shown in the Arduino Serial Monitor here
+ESP32_IP = "192.168.1.XX"  # <--- EDIT THIS!
 ESP32_PORT = 4210
 
-print(f"Apuntando a ESP32 en {ESP32_IP}:{ESP32_PORT}")
+print(f"Targeting ESP32 at {ESP32_IP}:{ESP32_PORT}")
 
-# Crear el socket UDP
+# Create the UDP socket
 sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
 mp_drawing = mp.solutions.drawing_utils
 mp_hands = mp.solutions.hands
 
-def contar_dedos(hand_landmarks):
-    dedos = []
-    tips = [8, 12, 16, 20] 
-    if hand_landmarks.landmark[4].x < hand_landmarks.landmark[3].x: 
-        dedos.append(1)
+def count_fingers(hand_landmarks):
+    fingers = []
+    tips = [8, 12, 16, 20]
+    if hand_landmarks.landmark[4].x < hand_landmarks.landmark[3].x:
+        fingers.append(1)
     else:
-        dedos.append(0)
+        fingers.append(0)
     for tip in tips:
         if hand_landmarks.landmark[tip].y < hand_landmarks.landmark[tip - 2].y:
-            dedos.append(1)
+            fingers.append(1)
         else:
-            dedos.append(0)
-    return dedos
+            fingers.append(0)
+    return fingers
 
-# Configuración de Cámara (V4L2 para Arch)
+# Camera Configuration (V4L2 for Linux)
 cap = cv2.VideoCapture(0, cv2.CAP_V4L2)
 cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc('M', 'J', 'P', 'G'))
 cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
@@ -493,105 +495,106 @@ with mp_hands.Hands(model_complexity=0, max_num_hands=1) as hands:
         image_rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
         results = hands.process(image_rgb)
 
-        comando = 'S' 
-        texto_pantalla = "STOP"
-        color_texto = (0, 0, 255)
+        command = 'S'
+        screen_text = "STOP"
+        text_color = (0, 0, 255)
 
         if results.multi_hand_landmarks:
             for idx, hand_landmarks in enumerate(results.multi_hand_landmarks):
                 mp_drawing.draw_landmarks(image, hand_landmarks, mp_hands.HAND_CONNECTIONS)
-                
+
                 label = results.multi_handedness[idx].classification[0].label
-                d = contar_dedos(hand_landmarks) 
+                fingers = count_fingers(hand_landmarks)
 
-                # --- LÓGICA DE GESTOS (Misma lógica) ---
-                if d[1]==0 and d[2]==0 and d[3]==0 and d[4]==1:
-                    comando = 'R'
-                    texto_pantalla = "RESET (MENIQUE)"
-                    color_texto = (0, 0, 255)
-                elif d[1]==1 and d[2]==1 and d[3]==1:
-                    comando = 'E' if label == 'Right' else 'F'
-                    texto_pantalla = "3 Dedos"
-                    color_texto = (255, 255, 0)
-                elif d[1]==1 and d[2]==1:
-                    comando = 'C' if label == 'Right' else 'D'
-                    texto_pantalla = "2 Dedos"
-                    color_texto = (0, 255, 0)
-                elif d[1]==1:
-                    comando = 'A' if label == 'Right' else 'B'
-                    texto_pantalla = "1 Dedo"
-                    color_texto = (0, 255, 0)
+                # --- GESTURE LOGIC (Same logic) ---
+                if fingers[1] == 0 and fingers[2] == 0 and fingers[3] == 0 and fingers[4] == 1:
+                    command = 'R'
+                    screen_text = "RESET (PINKY)"
+                    text_color = (0, 0, 255)
+                elif fingers[1] == 1 and fingers[2] == 1 and fingers[3] == 1:
+                    command = 'E' if label == 'Right' else 'F'
+                    screen_text = "3 Fingers"
+                    text_color = (255, 255, 0)
+                elif fingers[1] == 1 and fingers[2] == 1:
+                    command = 'C' if label == 'Right' else 'D'
+                    screen_text = "2 Fingers"
+                    text_color = (0, 255, 0)
+                elif fingers[1] == 1:
+                    command = 'A' if label == 'Right' else 'B'
+                    screen_text = "1 Finger"
+                    text_color = (0, 255, 0)
 
-        # --- ENVIAR POR WI-FI ---
-        # Enviamos la letra al ESP32 por UDP
+        # --- SEND OVER WI-FI ---
+        # Send the command character to the ESP32 over UDP
         try:
-            sock.sendto(comando.encode(), (ESP32_IP, ESP32_PORT))
+            sock.sendto(command.encode(), (ESP32_IP, ESP32_PORT))
         except Exception as e:
-            print(f"Error de red: {e}")
+            print(f"Network error: {e}")
 
-        cv2.putText(image, f"WiFi: {texto_pantalla}", (10, 50), cv2.FONT_HERSHEY_SIMPLEX, 0.8, color_texto, 2)
-        cv2.imshow('Control Inalambrico', image)
-        
+        cv2.putText(image, f"WiFi: {screen_text}", (10, 50), cv2.FONT_HERSHEY_SIMPLEX, 0.8, text_color, 2)
+        cv2.imshow('ServoPipe Wireless Control', image)
+
         if cv2.waitKey(1) & 0xFF == 27:
             break
 
 cap.release()
 cv2.destroyAllWindows()
 ```
-## Guía de Gestos
-```Plaintext
-+-------------------------+---------------------------+-----------------+
-|          GESTO          |          ACCIÓN           |  SERVO / GPIO   |
-+-------------------------+---------------------------+-----------------+
-| Solo Indice             | Mover Servo 1             | GPIO 13         |
-+-------------------------+---------------------------+-----------------+
-| Indice + Medio          | Mover Servo 2             | GPIO 12         |
-+-------------------------+---------------------------+-----------------+
-| Indice + Medio + Anular | Mover Servo 3             | GPIO 14         |
-+-------------------------+---------------------------+-----------------+
-| Solo Meñique            | RESET (Todos al centro)   | Todos (90 deg)  |
-+-------------------------+---------------------------+-----------------+
-| Puño Cerrado            | STOP (Pausar movimiento)  | Ninguno         |
-+-------------------------+---------------------------+-----------------+
-| Mano Derecha            | Giro sentido horario (CW) | -               |
-+-------------------------+---------------------------+-----------------+
-| Mano Izquierda          | Giro anti-horario (CCW)   | -               |
-+-------------------------+---------------------------+-----------------+
-```
-## Ejemplo de Aplicación: Grúa Robótica
 
-Este firmware está diseñado para controlar una Grúa Robótica de 3 Ejes. La lógica de control gestual permite operar la maquinaria de forma intuitiva sin tocar ningún controlador físico.
+## Gesture Guide
+```Plaintext
++-----------------------+----------------------------------+-----------------+
+|        GESTURE        |              ACTION              |  SERVO / GPIO   |
++-----------------------+----------------------------------+-----------------+
+| Index Only            | Move Servo 1                     | GPIO 13         |
++-----------------------+----------------------------------+-----------------+
+| Index + Middle        | Move Servo 2                     | GPIO 12         |
++-----------------------+----------------------------------+-----------------+
+| Index + Middle + Ring | Move Servo 3                     | GPIO 14         |
++-----------------------+----------------------------------+-----------------+
+| Pinky Only            | RESET (All to center)            | All (90 deg)    |
++-----------------------+----------------------------------+-----------------+
+| Closed Fist           | STOP (Pause movement)            | None            |
++-----------------------+----------------------------------+-----------------+
+| Right Hand            | Clockwise rotation (CW)          | -               |
++-----------------------+----------------------------------+-----------------+
+| Left Hand             | Counter-clockwise rotation (CCW) | -               |
++-----------------------+----------------------------------+-----------------+
+```
+
+## Application Example: Robotic Crane
+
+This firmware is designed to control a 3-Axis Robotic Crane. The gesture control logic lets you operate the mechanism intuitively without touching any physical controller.
 
 <p align="center">
-  <img src="img/grua.jpeg" alt="Imagen de ejemplo, una grua robotica" width="650">
+  <img src="img/crane.jpeg" alt="Example robotic crane" width="650">
 </p>
 
-## Mapeo de Movimientos
+## Movement Mapping
 
-Cada servo cumple una función mecánica específica dentro de la estructura de la grúa:
+Each servo performs a specific mechanical function within the crane structure:
 
 ```Plaintext
-+---------------------+------------------+--------------------------+-----------------------------+-----------------------------+
-| COMPONENTE MECANICO |   SERVO (GPIO)   |   GESTO DE ACTIVACION    |   ACCION MANO DERECHA (CW)  |  ACCION MANO IZQUIERDA (CCW)|
-+---------------------+------------------+--------------------------+-----------------------------+-----------------------------+
-| Base Rotatoria      | Servo 1 (Pin 13) | 1 Dedo (Indice)          | Gira la base a la Derecha   | Gira la base a la Izquierda |
-+---------------------+------------------+--------------------------+-----------------------------+-----------------------------+
-| Brazo / Elevacion   | Servo 2 (Pin 12) | 2 Dedos (Indice+Medio)   | Mueve brazo hacia Arriba    | Mueve brazo hacia Abajo     |
-+---------------------+------------------+--------------------------+-----------------------------+-----------------------------+
-| Pinza (Gripper)     | Servo 3 (Pin 14) | 3 Dedos (+ Anular)       | Cierra la pinza (Agarrar)   | Abre la pinza (Soltar)      |
-+---------------------+------------------+--------------------------+-----------------------------+-----------------------------+
++----------------------+------------------+--------------------------+---------------------------+--------------------------+
+| MECHANICAL COMPONENT |   SERVO (GPIO)   |    ACTIVATION GESTURE    |  RIGHT HAND ACTION (CW)   |  LEFT HAND ACTION (CCW)  |
++----------------------+------------------+--------------------------+---------------------------+--------------------------+
+| Rotating Base        | Servo 1 (Pin 13) | 1 Finger (Index)         | Rotates base to the Right | Rotates base to the Left |
++----------------------+------------------+--------------------------+---------------------------+--------------------------+
+| Arm / Elevation      | Servo 2 (Pin 12) | 2 Fingers (Index+Middle) | Moves arm Up              | Moves arm Down           |
++----------------------+------------------+--------------------------+---------------------------+--------------------------+
+| Gripper              | Servo 3 (Pin 14) | 3 Fingers (+ Ring)       | Closes gripper (Grab)     | Opens gripper (Release)  |
++----------------------+------------------+--------------------------+---------------------------+--------------------------+
 ```
 
-## Modos de Control
+## Control Modes
 
-* Pausa (Puño Cerrado ): Al cerrar el puño, los motores se frenan en su posición exacta actual. Esto es ideal para mantener el objeto suspendido en el aire mientras se mueve la base.
+* Pause (Closed Fist): Closing your fist stops the motors at their exact current position. This is ideal for holding an object suspended in mid-air while rotating the base.
 
-* Reincio (Meñique): Al levantar solo el meñique, la grúa vuelve automáticamente a su posición central (90°), alineando la base y soltando la carga por seguridad.
+* Reset (Pinky): Raising only your pinky automatically returns the crane to its center position (90°), aligning the base and safely releasing the load.
 
-## Licencia y Autor
+## License and Author
 
-Este proyecto ha sido creado por **Jason Caballero (whoamijason)**.
+This project was created by **Jason Caballero (whoamijason)**.
 
-Distribuido bajo la licencia **GNU General Public License v3.0**.  
-Consulta el archivo `LICENSE` para más detalles.
-
+Distributed under the **GNU General Public License v3.0**.  
+See the `LICENSE` file for more details.
